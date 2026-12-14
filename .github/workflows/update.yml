@@ -2,8 +2,13 @@ name: Update data.json
 
 on:
   schedule:
-    # 22:15 UTC+8 = 14:15 UTC, after A-share close
+    # GitHub 的 schedule 触发经常延迟数小时（实测 5~22 小时），偶尔整天不触发。
+    # 每个工作日排 4 个 UTC 时段（北京时间 10:15 / 16:15 / 22:15 / 次日 04:15），
+    # 任一时段成功跑完即可刷新数据；数据无变化时脚本不会写入，不会产生空提交。
+    - cron: "15 2 * * 1-5"
+    - cron: "15 8 * * 1-5"
     - cron: "15 14 * * 1-5"
+    - cron: "15 20 * * 1-5"
   workflow_dispatch:
 
 permissions:
@@ -11,15 +16,19 @@ permissions:
 
 concurrency:
   group: update-data
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # update job 在本轮会 push 新的 data.json。必须显式 checkout 分支最新提交，
+          # 否则默认会检出触发时的旧 SHA，Pages 发布的永远是上一轮的数据。
+          ref: ${{ github.ref_name }}
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -50,10 +59,13 @@ jobs:
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # 同上：拉取 update job 刚刚 push 的 data.json，而不是触发时的旧 commit。
+          ref: ${{ github.ref_name }}
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
@@ -66,3 +78,20 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      - name: Wait before retry
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 20
+
+      - name: Retry Deploy to GitHub Pages
+        id: deployment_retry
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      - name: Fail if deployment failed
+        if: steps.deployment.outcome == 'failure' && steps.deployment_retry.outcome == 'failure'
+        run: |
+          echo "GitHub Pages deployment failed after retry"
+          exit 1

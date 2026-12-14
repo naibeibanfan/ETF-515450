@@ -836,6 +836,23 @@ def main() -> int:
         },
     }
 
+    # 定时任务一天会触发多次：数据完全没变时保留旧文件（含 updated_at），避免空提交。
+    def _stable(doc: dict) -> dict:
+        meta = dict(doc.get("meta") or {})
+        meta.pop("updated_at", None)
+        return {**doc, "meta": meta}
+
+    old_doc = None
+    if OUT.exists():
+        try:
+            old_doc = json.loads(OUT.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            old_doc = None
+
+    if old_doc is not None and _stable(old_doc) == _stable(payload):
+        print(f"no change: {OUT} end={dates[-1]} (kept existing updated_at)")
+        return 0
+
     OUT.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"wrote {OUT} points={len(dates)} end={dates[-1]} current_bias={payload['stats']['current']['b']}")
     return 0
