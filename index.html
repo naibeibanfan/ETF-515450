@@ -232,7 +232,7 @@
     <h1>标普红利低波50 全收益 · 年线结构</h1>
     <div class="sub">
       指数：<strong>标普中国A股大盘红利低波50</strong>。
-      全收益序列以南方红利低波50ETF（<code>515450</code>）<strong>累计净值</strong>为代理（含分红，含费用与跟踪误差）。
+      全收益序列以南方红利低波50ETF（<code>515450</code>）<strong>复权净值</strong>为代理（单位净值 + 现金分红按除息日再投资，含费用与跟踪误差）。
       年线 = <strong>250日均线</strong>。
     </div>
     <div class="meta-line" id="metaLine">
@@ -248,14 +248,14 @@
   <section class="grid" id="stats"><div class="loading" style="grid-column:1/-1">加载中…</div></section>
 
   <section class="panel">
-    <h2>价格 vs 年线（250日）<span class="hint">色带：年线上 / 年线下 · 点按/悬停查看当日</span></h2>
+    <h2>复权净值 vs 年线（250日）<span class="hint">色带：年线上 / 年线下 · 点按/悬停查看当日</span></h2>
     <div class="chart-box"><canvas id="chart"></canvas></div>
     <div class="legend">
-      <span><i class="swatch" style="background:#1C1917"></i>全收益（累计净值）</span>
+      <span><i class="swatch" style="background:#1C1917"></i>全收益（复权净值）</span>
       <span><i class="swatch" style="background:#A8A29E"></i>250日年线</span>
       <span><i class="swatch" style="background:rgba(194,65,12,.35)"></i>年线上</span>
       <span><i class="swatch" style="background:rgba(15,118,110,.35)"></i>年线下</span>
-      <span>偏离 = 价格 / 年线 − 1</span>
+      <span>偏离 = 复权净值 / 年线 − 1</span>
     </div>
   </section>
 
@@ -313,11 +313,12 @@
 
   <footer>
     口径说明：<br />
-    ① <strong>数据来源</strong>：天天基金网 <code>pingzhongdata</code> 中南方红利低波50ETF（<code>515450</code>）的<strong>累计净值</strong>日频序列（源数据为东方财富/托管方披露的基金净值）。以其作为「标普中国A股大盘红利低波50指数<strong>全收益</strong>」的代理：累计净值含分红与再投资，但仍含基金管理费、托管费与跟踪误差，故与指数官方全收益点位会有小幅差异。<br />
+    ① <strong>数据来源</strong>：天天基金网 <code>pingzhongdata</code> 中南方红利低波50ETF（<code>515450</code>）的<strong>单位净值</strong>与<strong>累计净值</strong>日频序列。每份现金分红取「(累计净值 − 单位净值) 相对上一日的增量」，按除息日再投资得到<strong>复权净值（全收益）</strong>：复权净值<sub>t</sub> = 复权净值<sub>t−1</sub> × (单位净值<sub>t</sub> + 每份分红<sub>t</sub>) ÷ 单位净值<sub>t−1</sub>。以此作为「标普中国A股大盘红利低波50指数<strong>全收益</strong>」的代理，仍含基金管理费、托管费与跟踪误差。<br />
+    <strong>为何不用累计净值</strong>：累计净值 = 单位净值 + 累计分红，没有把分红按再投资复利，用它算均线会低估百分比偏离。行情软件默认的<strong>前复权价</strong>与复权净值口径基本一致（前复权用交易所价格、减法复权，数值略有差异）。<br />
     ② <strong>年线</strong>：250 个交易日简单均线（SMA250）。<br />
-    ③ <strong>连续在年线上/下</strong>：以收盘（累计净值）相对年线的上下位置划分；数据起点为年线就绪日；表格过滤「交易日 &lt; 5 且 |偏离| &lt; 2%」的短噪声。<br />
+    ③ <strong>连续在年线上/下</strong>：以复权净值相对年线的上下位置划分；数据起点为年线就绪日；表格过滤「交易日 &lt; 5 且 |偏离| &lt; 2%」的短噪声。<br />
     ④ <strong>最大套牢</strong>：自阶段高点起，价格回落且直至再创该高点之前的持续时间（含回撤深度）。<br />
-    ⑤ <strong>持有期收益</strong>：滚动 250 / 750 个交易日近似 1 / 3 年；买点分别取全部交易日、年线下交易日、年线上交易日；收益为累计净值区间涨跌幅。<br />
+    ⑤ <strong>持有期收益</strong>：滚动 250 / 750 个交易日近似 1 / 3 年；买点分别取全部交易日、年线下交易日、年线上交易日；收益为复权净值区间涨跌幅。<br />
     ⑥ <strong>股息率</strong>：成分股近12月现金股利和 ÷ 指数总市值 = Σ(权重 × TTM税前每股分红) ÷ Σ(权重 × 股价)。不是个股价息率的加权平均。TTM 现金分红按除息日（EX_DIVIDEND_DATE）落入近 365 天、税前、剔除未实施预案（东方财富分红送配）；若窗口空窗（年付间隔&gt;365天）回退最近已除息日历年分红；权重取基金中报/年报完整持仓。每个历史点位均按当时股价与当时近12月分红重算。不用 ETF 净值差倒推。<br />
     ⑥ 数据由 GitHub Actions 交易日定时更新，仅作历史结构观察，不构成投资建议。<br />
     仓库：<code>ETF-515450</code> ｜ 数据文件：<code>data.json</code>
@@ -381,12 +382,12 @@
       <div class="card" data-hl="max_pos_bias" role="button" tabindex="0" title="点击在图中高亮">
         <div class="k">最大正偏离（年线上）</div>
         <div class="v up">${fmtSigned(st.max_pos_bias.b)}</div>
-        <div class="s">${st.max_pos_bias.d} ｜ 价格 ${Number(st.max_pos_bias.p).toFixed(4)}</div>
+        <div class="s">${st.max_pos_bias.d} ｜ 复权净值 ${Number(st.max_pos_bias.p).toFixed(4)}</div>
       </div>
       <div class="card" data-hl="max_neg_bias" role="button" tabindex="0" title="点击在图中高亮">
         <div class="k">最大负偏离（年线下）</div>
         <div class="v down">${fmtSigned(st.max_neg_bias.b)}</div>
-        <div class="s">${st.max_neg_bias.d} ｜ 价格 ${Number(st.max_neg_bias.p).toFixed(4)}</div>
+        <div class="s">${st.max_neg_bias.d} ｜ 复权净值 ${Number(st.max_neg_bias.p).toFixed(4)}</div>
       </div>
       <div class="card" data-hl="above_share" role="button" tabindex="0" title="点击在图中高亮">
         <div class="k">年线上占比</div>
@@ -580,7 +581,7 @@
     const st = data.stats;
     $('note').innerHTML = `
       <strong>一段话结论：</strong>
-      自 ${data.meta.start} 以来，价格在年线之上的时间占约 ${st.totals.above_share}%，
+      自 ${data.meta.start} 以来，复权净值在年线之上的时间占约 ${st.totals.above_share}%，
       最长连续在线上 <strong>${st.max_above.days}</strong> 个交易日（${st.max_above.start} ~ ${st.max_above.end}，约 ${st.max_above.calendar_days} 个自然日）；
       最长连续在线下仅 <strong>${st.max_below.days}</strong> 个交易日（${st.max_below.start} ~ ${st.max_below.end}）。
       偏离幅度上，最高冲到年线上方 <strong>${fmtSigned(st.max_pos_bias.b)}</strong>（${st.max_pos_bias.d}），
@@ -753,7 +754,7 @@
     const r = DATA.series[idx];
     tip.innerHTML = `
       <div><strong>${r.d}</strong></div>
-      <div>价格 ${Number(r.p).toFixed(4)}</div>
+      <div>复权净值 ${Number(r.p).toFixed(4)}</div>
       <div>年线 ${r.ma == null ? '—' : Number(r.ma).toFixed(4)}</div>
       <div>偏离 ${r.b == null ? '—' : fmtSigned(r.b)}</div>
     `;

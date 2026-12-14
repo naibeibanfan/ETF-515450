@@ -116,6 +116,23 @@ def load_yield10(start_date: str = "2019-12-01") -> dict[str, float]:
     return out
 
 
+def total_return_series(pair: list[tuple[str, float, float]]) -> list[float]:
+    """复权净值（全收益）：单位净值 + 每份现金分红按除息日再投资。
+
+    累计净值 = 单位净值 + 累计分红，只是把分红简单相加、没有再投资复利，
+    用它做均线会低估百分比偏离（2026-12-14：累计净值口径 +7.92%，
+    复权口径 +10.55%，行情软件前复权价 +10.69%）。
+    每份分红取 (累计净值 - 单位净值) 相对上一日的增量。
+    """
+    out = [pair[0][1]]
+    for i in range(1, len(pair)):
+        _, unit, acc = pair[i]
+        _, prev_unit, prev_acc = pair[i - 1]
+        div = max(0.0, round((acc - unit) - (prev_acc - prev_unit), 6))
+        out.append(out[-1] * (unit + div) / prev_unit)
+    return out
+
+
 def load_holdings() -> list[dict]:
     """Full stock holdings from fund mid-year/year-end reports (weight %, mv 万元, shares 万股)."""
     quarters: dict[str, dict] = {}
@@ -523,7 +540,7 @@ def main() -> int:
         raise RuntimeError(f"too few points: {len(pair)}")
 
     dates = [d for d, _, _ in pair]
-    values = [ac for _, _, ac in pair]  # total-return proxy
+    values = total_return_series(pair)  # 复权净值：现金分红按除息日再投资（全收益代理）
     mas = ma_series(values)
 
     # ---- dividend yield & treasury spread ----
@@ -744,7 +761,7 @@ def main() -> int:
         }
 
     hold_stats = {
-        "note": "持有期按 250/750 个交易日近似 1/3 年；收益基于 515450 累计净值（全收益代理）",
+        "note": "持有期按 250/750 个交易日近似 1/3 年；收益基于 515450 复权净值（现金分红再投资，全收益代理）",
         "windows": [hold_block(250), hold_block(750)],
         # keep 1y top-level keys for backward compatibility
         **hold_block(250),
@@ -773,14 +790,14 @@ def main() -> int:
         "meta": {
             "title": "标普红利低波50 全收益 · 年线结构",
             "index_name": "标普中国A股大盘红利低波50指数",
-            "series_note": "以南方红利低波50ETF（515450）累计净值作为全收益代理（含分红，含费用与跟踪误差）",
+            "series_note": "以南方红利低波50ETF（515450）单位净值按每份现金分红再投资复权的复权净值作为全收益代理（含费用与跟踪误差）",
             "proxy_code": "515450",
             "ma": MA_WINDOW,
             "start": dates[0],
             "end": dates[-1],
             "n": len(dates),
             "updated_at": datetime.now(CST).strftime("%Y-%m-%d %H:%M:%S"),
-            "source": "天天基金 pingzhongdata（515450 累计净值/单位净值）+ 东方财富（持仓/分红/国债收益率曲线）+ 新浪财经日线",
+            "source": "天天基金 pingzhongdata（515450 单位净值/累计净值，差额为每份现金分红，按除息日再投资构造复权净值）+ 东方财富（持仓/分红/国债收益率曲线）+ 新浪财经日线",
         },
         "series": [point(i) for i in range(len(dates))],
         "periods": major,
